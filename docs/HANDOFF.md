@@ -94,3 +94,5 @@ main 无提交，新建项目。M0 初始化中，下一步 swift test
 2026-12-27 14:20:27 CST +0800 / M6.git DOING / 用户授权本次私有 GitHub 首次提交，检查排除项和签名配置
 
 2026-12-27 14:21:29 CST +0800 / M6.git.preflight PASS / 私有仓库 FigGG16/EnglishLex 已创建，签名配置隔离后 iOS 构建、9 个 Python 及 9 个 Swift 测试通过
+
+2026-12-27 14:21:49 CST +0800 / M6.git PASS / GitHub FigGG16/EnglishLex 已核实 private，默认分支 main，首个提交 8152689 与远端 SHA 一致。
