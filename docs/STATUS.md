@@ -1,0 +1,106 @@
+# EnglishLex V1 当前状态
+
+> 2026-12-27 14:21 UTC+08 · 用户授权首次提交至 GitHub 私有仓库 FigGG16/EnglishLex，分支 main。以 git status -sb 和 git log -1 为准。后续推送仍需明确授权。签名配置见 README，私有教材、备份和本机凭据不入库。
+
+
+> 2026-12-27 14:14 UTC+08 · M6.phone PASS。iPhone 18 Pro Max 已完成签名原位更新，机内导入四册后重启复核 348 课号、276 条录音摘要、6040 个双语时段，临时包已清除。原库备份与两次一致的回执保存在 Git 忽略的 private/phone。Debug 版仅显式开发启动参数 --import-nce 或 --verify-nce 触发专项流程。后续仍需人工验收真机听感、耳机、锁屏、录音及中断。以下旧记录以此为准。
+
+
+> 2026-12-27 00:13 UTC+08 更新，M6.NCE PASS。见 [四册实料验收](NCE.md)。已导入模拟器，重开验证 276 条音频、348 个课号、6040 个双语时段。Python 9/9、LEX_CHECK_NCE=1 swift test 9/9。原验收基线和下方历史事件保留。
+
+
+更新于 2026-12-26 23:59 UTC+08。验收口径见 ACCEPTANCE.md，最新回归摘录见 verification.txt。下方按时间追加的事件保留历史状态，同一 ID 以最近一次为准。
+
+| ID | 状态 | 前置 | 主要位置 | 已有证据与下一步 |
+|---|---|---|---|---|
+| M0 | PASS | 空基线 | Package.swift、scripts、EnglishLex.xcodeproj | doctor.sh、干净目录验证通过 |
+| M1 | PASS | M0 | ios/EnglishLex/App.swift、packages/Storage | testCycle、testStudy，重启与次日 |
+| M2 | PASS | M1 | tools/content、schemas、fixtures | 7 个内容测试及 testRevision、testUnsafeArchive |
+| M3 | PASS | M2 | LearningCore、Store.swift、Pages.swift | testSchedule、testDayAndFirstAnswer、testReader |
+| M4 | BLOCKED | M3 | Media、App.swift | 模拟器流程 PASS，先补真机锁屏、录音与中断 |
+| M5 | PASS | M2、M3 | AI、CoachView、coach.py | testCoach 和 test_ai。文件与模拟契约通过 |
+| M5.network | BLOCKED | 用户 API 项目 | Coach.swift | 模型可用性与真实扣费调用未测 |
+| M6 | BLOCKED | M1–M5 | StorageView、Store.swift、docs | 本机迁移、恢复、干净目录、Release 构建 PASS。实料导入通过，真机、独立接手待验 |
+| M6.manual | TODO | 验收设备或新会话 | docs/ACCEPTANCE.md | 执行末尾人工清单并追加证据 |
+
+## 时间线
+
+M0 DOING 环境检查，建立工程与验证命令
+M1 TODO 依赖 M0，范围见 PLAN §8
+M2 TODO 依赖 M1，范围见 PLAN §8
+M3 TODO 依赖 M2，范围见 PLAN §8
+M4 TODO 依赖 M3，范围见 PLAN §8
+M5 TODO 依赖 M4，范围见 PLAN §8
+M6 TODO 依赖 M5，范围见 PLAN §8
+
+- 2026-12-26 23:37:30 CST +0800 M0 PASS Package.swift、EnglishLex.xcodeproj 已建立，doctor + swift test 1/1，Xcode 27.2 Swift 6.4.2 Python 3.11.4 iPhone Duo 27.2
+
+- 2026-12-26 23:37:30 CST +0800 M1 DOING 下一步构建离线样课与 Swift 导入、今日听写闭环
+
+- 2026-12-26 23:39:58 CST +0800 M1.core PASS swift test --filter testCycle；重复导入、错答入卡、关闭后跨日续学。课程 schema v1 已落盘
+
+- 2026-12-26 23:40:13 CST +0800 M1 BLOCKED 模拟器首次解析依赖停滞，已使用锁文件重跑，待核对 UI。核心通过
+
+- 2026-12-26 23:40:13 CST +0800 M2 DOING 下一步内容批处理、三课、损坏与修订测试
+
+- 2026-12-26 23:42:37 CST +0800 M1 PASS scripts/test-ios.sh iPhone 15 Pro iOS 17.0 testStudy 重开到期 1；修复输入焦点，SPM 采用本地锁定 checkout
+
+- 2026-12-26 23:42:37 CST +0800 M2.content PASS scripts/build-demo.sh + scripts/test-content.sh 4/4；三篇原创与 348 模拟课号
+
+- 2026-12-26 23:43:19 CST +0800 M2 PASS swift test --filter testRevision；篡改拒绝、修订保留笔记历史。导入预览并入下一次 UI 构建
+
+- 2026-12-26 23:43:19 CST +0800 M3 DOING 下一步 FSRS 四档、能力隔离、预算积压和周统计
+
+- 2026-12-26 23:44:44 CST +0800 M3 PASS swift test --filter testSchedule 验证新卡 Good 600s、跨日配额、同形异义、听读独立和幂等；趋势与搜索待 UI 检查
+
+- 2026-12-26 23:44:44 CST +0800 M4 DOING 下一步音频会话、录音、全训练与自评流程
+
+- 2026-12-26 23:46:29 CST +0800 M4.sim PASS scripts/test-ios.sh iOS 17.0 testStudy 通过；增加写作和复习 UI 用例重跑中
+
+- 2026-12-26 23:46:29 CST +0800 M4 BLOCKED 真机耳机、打断、后台、录音需物理操作，未签名安装
+
+- 2026-12-26 23:46:29 CST +0800 M5 DOING 核对 Gemini 官方文档，开发断网交换、模型契约和模拟测试
+
+- 2026-12-26 23:47:20 CST +0800 M4.text PASS scripts/test-ios.sh testStudy + testWriting 2/2，验证重开、显示答案后评分和独立写作首稿
+
+- 2026-12-26 23:48:27 CST +0800 M5 PASS swift test --filter testCoach、scripts/test-content.sh 通过，文件往返、拒绝错误引用、缓存、429、取消、去重
+
+- 2026-12-26 23:48:27 CST +0800 M5.network BLOCKED 未提供经确认的模型与 API 额度，未发真实请求
+
+- 2026-12-26 23:48:27 CST +0800 M6 DOING 下一步 SQLite 迁移、可验证全量备份、存储治理、验收交接
+
+- 2026-12-26 23:49:40 CST +0800 M6.storage PASS swift test --filter testBackupMigration；v1→2、FTS、独立库恢复、摘要损坏与事务内关系失败均通过
+
+- 2026-12-26 23:53:06 CST +0800 M6.validation FAIL swift test --filter testRevision 新增 UTF-16 校验抓到修订测试沿用旧词位，修正测试数据并复跑
+
+- 2026-12-26 23:53:29 CST +0800 M6.validation PASS swift test 8/8，修正修订词位，验证路径穿越拒绝；scripts/test-content.sh 7/7，断点续做、分册分课
+
+- 2026-12-26 23:54:34 CST +0800 M6.ui PASS scripts/test-ios.sh 3/3，新增 testReader 验证遮文、点词、发阅读卡；修复 Timer 参数名
+
+- 2026-12-26 23:56:11 CST +0800 M6.clean PASS 全新 .work/handoff + 独立 venv 执行 verify.sh 返回 0；Python 7 Swift 8 XCUITest 3。generic/platform=iOS Release 未签名构建成功
+
+- 2026-12-26 23:58:51 CST +0800 M6.local PASS 根目录 ./scripts/verify.sh 返回 0，7 Python + 8 Swift + 3 XCUITest。demo 修订 2 和本地词形验证，Release 未签名构建通过
+
+- 2026-12-26 23:58:51 CST +0800 M6 BLOCKED 实料、物理设备和独立开发者接手未验收，见 ACCEPTANCE.md。所有本机自动验证通过
+
+- 2026-12-27 00:02:43 CST +0800 M6.NCE DOING 核对授权来源和本机 NCE-main 资源，检查二册试点可行性
+
+- 2026-12-27 00:04:24 CST +0800 M6.NCE.index PASS 四册 276 组覆盖 348 课号，无缺号。tools/content/nce.py 和 scripts/test-content.sh 8/8；见 docs/NCE.md
+
+- 2026-12-27 00:04:24 CST +0800 M6.NCE BLOCKED 真实配对 0，第二册前三课六个 HEAD 请求 403。下一步提供可导出本地文件或授权来源后运行 --pilot --build
+
+- 2026-12-27 00:06:00 CST +0800 M6.NCE DOING 按用户指定个人学习用途复查公开仓库中的实际课文朗读及 LRC 文件
+
+- 2026-12-27 00:09:37 CST +0800 M6.NCE.pilot PASS 第二册 3 课 51 段已用模拟器 App 导入。276 MP3 全量解码 0 报错。发现两课时间回跳和一课译文空白，独立校对文件已落盘
+
+- 2026-12-27 00:13:17 CST +0800 M6.NCE PASS 真材目录 348 课号，276 组离线课文录音，6040 个双语时段。模拟器试点后升级全册，重启后查验 SQLite、搜索、逐条媒体 SHA-256，详见 NCE.md
+
+- 2026-12-27 00:13:40 CST +0800 M6.NCE.regression PASS 实料导入后 Python 9/9，Swift 含 testLocalNCE 9/9，XCUITest 3/3，模拟器复查通过。仅保留原始分课文件、校对与成品，移除本次下载中间压缩文件
+
+- 2026-12-27 14:12:45 CST +0800 M6.phone DOING 核对直连设备、已安装 App 和本地四册，保留原进度导入并查验
+
+- 2026-12-27 14:14:28 CST +0800 M6.phone PASS 已在直连 iPhone 18 Pro Max 原位更新并导入 r2 四册；重启后逐条 SHA-256、课号及双语时间检查通过，临时包已移除。未做物理听感验收。
+
+- 2026-12-27 14:20:27 CST +0800 M6.git DOING 用户授权本次私有 GitHub 首次提交，检查排除项和签名配置
+
+- 2026-12-27 14:21:29 CST +0800 M6.git.preflight PASS 私有仓库 FigGG16/EnglishLex 已创建，签名配置隔离后 iOS 构建、9 个 Python 及 9 个 Swift 测试通过

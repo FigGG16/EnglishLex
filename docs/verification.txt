@@ -1,0 +1,19 @@
+PASS scripts/doctor.sh
+PASS scripts/build-demo.sh
+Ran 7 tests in 0.557s
+PASS scripts/test-content.sh
+Test Case '-[LexTests.LexTests testBackupMigration]' passed (0.018 seconds).
+Test Case '-[LexTests.LexTests testCoach]' passed (0.001 seconds).
+Test Case '-[LexTests.LexTests testCycle]' passed (0.005 seconds).
+Test Case '-[LexTests.LexTests testDayAndFirstAnswer]' passed (0.001 seconds).
+Test Case '-[LexTests.LexTests testRevision]' passed (0.010 seconds).
+Test Case '-[LexTests.LexTests testSchedule]' passed (0.001 seconds).
+Test Case '-[LexTests.LexTests testUnsafeArchive]' passed (0.000 seconds).
+Test Case '-[LexTests.LexTests testVersion]' passed (0.000 seconds).
+PASS swift
+Test Case '-[EnglishLexUITests.Flow testReader]' passed (10.035 seconds).
+Test Case '-[EnglishLexUITests.Flow testStudy]' passed (14.613 seconds).
+Test Case '-[EnglishLexUITests.Flow testWriting]' passed (9.507 seconds).
+** TEST SUCCEEDED **
+PASS scripts/test-ios.sh
+** BUILD SUCCEEDED **

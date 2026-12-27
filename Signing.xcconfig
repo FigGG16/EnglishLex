@@ -1,0 +1,2 @@
+// Optional per-machine Apple signing team.
+#include? "Signing.local.xcconfig"
