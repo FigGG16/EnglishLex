@@ -48,7 +48,9 @@ struct Attempt: Codable, Identifiable {
   var recording: String?
 }
 struct Flash: Codable, Identifiable {
-  var id, lesson, line, skill, front, back: String
+  var id: String
+  var lesson, line: String?
+  var skill, front, back: String
   var created: Date
   var state: Card
   var paused = false

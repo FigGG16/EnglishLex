@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "lessonId": "demo.b02.l001",
+      "sentenceId": "s1",
+      "word": "train",
+      "meaningZh": "火车",
+      "mark": "known"
+    }
+  ]
+}

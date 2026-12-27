@@ -16,6 +16,7 @@ stage(){
 stage scripts/doctor.sh
 stage scripts/build-demo.sh
 stage scripts/test-content.sh
+stage python3 scripts/test-observations.py
 stage swift test
 stage scripts/test-ios.sh
 exit "$result"

@@ -1,3 +1,21 @@
+# V2 客户端验收 · 2026-12-27
+
+基线为 main 的 abdcee2。M10 隔离基线内容 9、Swift 8、UI 3 通过，私有教材专项默认跳过。最终使用专用 iOS 17.0 模拟器和独立旧库副本，按 [交接命令](MCP-HANDOFF.md) 启用两个专项。verify.sh 返回 0，内容 9、协议样例 15、Swift 21、UI 5 全部通过，零跳过。测试输出在本机忽略目录 .work/v2/final 与 comparison。仅本地只读校验四册已有课包，未接入真实观察服务。
+
+| 用例 | 实际覆盖 |
+|---|---|
+| T01、T02 | testContract、testT01T02 验证预览零写入、重复与重启、冲突及整页回滚 |
+| T03、T04 | testT03T04 验证两张卡、旧快照、跨课追加证据、更新题面、语法正式评分、撤销限制 |
+| T05、T11 | testT05T11 用固定时钟验证技能独立、事件重放、实际到期前后、跨日预算。testOldCardMappingAndPause 验证暂停旧卡映射 |
+| T06 | testT06 注入模拟传输，断网、续拉、401、404、410、重复游标、实例隔离与重放 |
+| T07 | testT07 验证 known、修订、忽略、同形异义和未知课句 |
+| T08 | testT08、testT03T04 与 testMicrophoneDenied 验证转写、缺原音、合法变体及模拟拒绝授权后跳过。未测试真机录音 |
+| T09 | testT09、testFullQuiz 验证空题库、短测、10 题、冻结、重启、提示、自评、重复交卷与强化不改排期 |
+| T10 | testBackupMigration、testT10、testIsolatedLegacyCopy、testT09 覆盖旧版、录音、游标、新实体、损坏回滚。旧库、迁移副本与自动备份通过完整性检查，854 条原记录按 kind、id 与 body 哈希逐一吻合，包含 279 课与 279 条媒体 |
+| 界面 | testObservationReviewAndQuiz 走完离线导入、确认无课语法、四档评分中选 Good、锁答退出、重启续答、交卷和强化。另有拒绝麦克风与旧阅读、听写、写作。首轮旧听写第三个评分按钮被挤出首屏，翻面时收起顶部入口后原用例通过 |
+| T12 与 M16 | PASS（2026-12-27 18:08）。`tools/englishlex_mcp/observations.py`、`server.py` 与 `test_m16_observations.py` 通过全部 15 份契约样例、256 KiB 限制、冲突回滚、会话不可变、5 路并发重试（1 created / 4 duplicate）、重启持久化、游标分页与 410 无效游标、Sync Token 与 OAuth Token 双向权限隔离，以及旧工具 `test_stdio.py`、`test_http_oauth.py` 回归 |
+| M17 端到端验收 | PASS（2026-12-27 18:45）。开启 `Inbox.swift` `observationsOnline = true`，升级 `submit_learning_observations` 与 `upsert_vocabulary` 为强类型 `inputSchema` 并重载 `com.englishlex.mcp`；修复 `Flow.testMicrophoneDenied` 弹窗等待后 `./scripts/verify.sh` 全量通过（内容 9、契约 15、Swift 19、UI 5）；备份 `private/phone/before-m17.sqlite` 后原位部署至 iPhone 18 Pro Max，`--verify-nce` 复核 348/276/6040 通过（`private/phone/check-m17.txt`）；实测通过 Gemini 手机端调用 `submit_learning_observations` 写入 1 批 2 条观察（`grammar` + `word`）及 iPhone 真机拉取 `GET /api/observations?limit=20`（200 OK）。真实跨日到期与录音听感留待日常学习持续复核 |
+
 # V1 验收记录
 
 > 2026-12-27 16:57 UTC+08 · M9 PASS。`tools/content/export_drive.py` 导出新概念 1–4 册共 276 课（72/96/60/48）至 `private/drive-export/`；`tools/englishlex_mcp/server.py` 新增 `GET /api/vocabulary`（独立 Sync Token 鉴权），`test_http_oauth.py`、`test_stdio.py` 及公网 `https://english-mcp.vietlex.bond/api/vocabulary` 无令牌 401 / 带令牌 200 均通过；iOS `Pages.swift` 新增云端一键拉取与 Keychain 令牌配置，`./scripts/verify.sh`（内容 9/9、Swift 8/8、XCUITest 3/3）通过，备份 `private/phone/before-m9.sqlite` 后原位安装至 iPhone 18 Pro Max 并通过 `--verify-nce` 复核（`private/phone/check-m9.txt`）。人工待验：上传 `private/drive-export/` 至 Google Drive 供 Gemini Live 读取；iPhone 教材页首次点「拉取云端词汇建议」填入 Sync Token 完成真机一键拉取。

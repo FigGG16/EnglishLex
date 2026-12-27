@@ -30,7 +30,7 @@ async def verify():
                 str(Path(__file__).with_name("server.py")), "--course", str(course), "--state", folder])
             async with stdio_client(params) as streams, ClientSession(*streams) as client:
                 await client.initialize()
-                assert {t.name for t in (await client.list_tools()).tools} == {"get_lessons", "upsert_vocabulary"}
+                assert {t.name for t in (await client.list_tools()).tools} == {"get_lessons", "upsert_vocabulary", "submit_learning_observations"}
 
                 async def call(name, fail=False, **args):
                     r = await client.call_tool(name, args)

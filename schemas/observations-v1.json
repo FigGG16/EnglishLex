@@ -1,0 +1,247 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "source": {
+      "enum": [
+        "gemini_live",
+        "gemini_text",
+        "chatgpt",
+        "manual"
+      ]
+    },
+    "session_id": {
+      "$ref": "#/$defs/id"
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d+)?(?:Z|[+-]\\d\\d:\\d\\d)$"
+    },
+    "lesson_id": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": {
+        "$ref": "#/$defs/item"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "source",
+    "session_id",
+    "occurred_at",
+    "items"
+  ],
+  "if": {
+    "not": {
+      "required": [
+        "lesson_id"
+      ],
+      "properties": {
+        "lesson_id": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "items": {
+        "items": {
+          "if": {
+            "required": [
+              "sentence_id"
+            ]
+          },
+          "then": {
+            "required": [
+              "lesson_id"
+            ],
+            "properties": {
+              "lesson_id": {
+                "$ref": "#/$defs/id"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9.:_-]{1,128}$",
+      "not": {
+        "pattern": "[^A-Za-z0-9.:_-]"
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "item_id": {
+          "$ref": "#/$defs/id"
+        },
+        "event_id": {
+          "$ref": "#/$defs/id"
+        },
+        "lesson_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sentence_id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "word",
+            "collocation",
+            "grammar",
+            "expression",
+            "pronunciation",
+            "listening_pattern"
+          ]
+        },
+        "skill": {
+          "enum": [
+            "reading",
+            "listening",
+            "spelling",
+            "speaking",
+            "writing",
+            "pronunciation"
+          ]
+        },
+        "concept": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 200
+        },
+        "sense_zh": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 200
+        },
+        "observed": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 1000
+        },
+        "target": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 1000
+        },
+        "explanation_zh": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 1000
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 1000
+          },
+          "maxItems": 5
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "error_type": {
+          "enum": [
+            "unknown",
+            "confuse",
+            "misuse",
+            "collocation_error",
+            "unnatural",
+            "pronunciation",
+            "fluency",
+            "misheard",
+            "none"
+          ]
+        },
+        "evidence_kind": {
+          "enum": [
+            "transcript",
+            "user_report",
+            "model_suggestion"
+          ]
+        }
+      },
+      "required": [
+        "item_id",
+        "event_id",
+        "type",
+        "skill",
+        "concept",
+        "error_type",
+        "evidence_kind",
+        "explanation_zh"
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "target"
+          ]
+        },
+        {
+          "required": [
+            "sense_zh"
+          ]
+        }
+      ],
+      "if": {
+        "properties": {
+          "evidence_kind": {
+            "const": "transcript"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "observed"
+        ]
+      },
+      "not": {
+        "required": [
+          "sentence_id",
+          "lesson_id"
+        ],
+        "properties": {
+          "lesson_id": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  },
+  "$comment": "Also enforce unique item_id and a 262144 byte UTF-8 maximum per batch in application code.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://englishlex.invalid/schemas/observations-v1.json"
+}

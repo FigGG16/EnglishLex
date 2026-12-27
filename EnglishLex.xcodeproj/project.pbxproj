@@ -14,8 +14,17 @@
 		6F7AAC554DD646A607CE848B /* FSRS in Frameworks */ = {isa = PBXBuildFile; productRef = 6B41A86C9FB1915B2DB53752 /* FSRS */; };
 		74A3247E8D4B6104FA480D65 /* Flow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8E8C204D1FA050DB23EE6DE /* Flow.swift */; };
 		80C594C191273F174F251E30 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7355A5A930CAA60C24F25474 /* Store.swift */; };
+		8F3A490FE3E1943B05E886F3 /* QuizView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 359648897C74FE2F3285FF52 /* QuizView.swift */; };
+		CA2D9F67247390842D03BEE2 /* Quiz.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AD93A0715321D7807E3AF11 /* Quiz.swift */; };
+		CABFFFD871D195831503CD07 /* Questions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B3C1EFC920E57844B19F8BA /* Questions.swift */; };
+		66D50D7878CE1A884D403FB6 /* Training.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3AC0087E6F3127178CF2209 /* Training.swift */; };
+		8E17BC1178D6DADCFEAC471F /* Inbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91CCD064D2B4D2A026A515B3 /* Inbox.swift */; };
+		2FA2847DB8B82C6B01F0AB30 /* ObservationSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDB26AE74ACC6BA496E50821 /* ObservationSync.swift */; };
+		91644E281D6472584BE4DC2C /* ObservationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08885ED7DAD177ED5A3AFB1B /* ObservationStore.swift */; };
+		FA58B34BFD3F3572B1551914 /* Observations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 398D8D81F062834178FED3A0 /* Observations.swift */; };
 		9444F2E17368B17EC188E5BE /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1CFB2BCF5C330C6901EE7C6D /* Foundation.framework */; };
 		ADB5A7E42F6A4B5CFD54D532 /* demo.zip in Resources */ = {isa = PBXBuildFile; fileRef = C522B565D52C5CFCD22AEC94 /* demo.zip */; };
+		2326CB1582D0A0EC79644DA1 /* sample-a.json in Resources */ = {isa = PBXBuildFile; fileRef = 8D6CCA4819E9B0F622FAA383 /* sample-a.json */; };
 		B784BFDD6EC3A0859ECFEEC8 /* Pages.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6B343958C643217D8DE9403 /* Pages.swift */; };
 		D0C3C8A13F29F90F0E0FA979 /* StorageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45F4685F6F6B3D3F514FCB8C /* StorageView.swift */; };
 		E14F3EF77BB62B296B18653C /* Pack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47ED14B6DB7848A862BF5556 /* Pack.swift */; };
@@ -44,9 +53,18 @@
 		69066FEC34DE85E236C17203 /* App.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = App.swift; path = ios/EnglishLex/App.swift; sourceTree = "<group>"; };
 		718E9B21EDD2E2CB6DD77B0C /* EnglishLex.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EnglishLex.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7355A5A930CAA60C24F25474 /* Store.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Store.swift; path = packages/Storage/Store.swift; sourceTree = "<group>"; };
+		359648897C74FE2F3285FF52 /* QuizView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = QuizView.swift; path = ios/EnglishLex/QuizView.swift; sourceTree = "<group>"; };
+		6AD93A0715321D7807E3AF11 /* Quiz.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Quiz.swift; path = packages/LearningCore/Quiz.swift; sourceTree = "<group>"; };
+		4B3C1EFC920E57844B19F8BA /* Questions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Questions.swift; path = ios/EnglishLex/Questions.swift; sourceTree = "<group>"; };
+		D3AC0087E6F3127178CF2209 /* Training.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Training.swift; path = packages/LearningCore/Training.swift; sourceTree = "<group>"; };
+		91CCD064D2B4D2A026A515B3 /* Inbox.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Inbox.swift; path = ios/EnglishLex/Inbox.swift; sourceTree = "<group>"; };
+		CDB26AE74ACC6BA496E50821 /* ObservationSync.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ObservationSync.swift; path = packages/Storage/ObservationSync.swift; sourceTree = "<group>"; };
+		08885ED7DAD177ED5A3AFB1B /* ObservationStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ObservationStore.swift; path = packages/Storage/ObservationStore.swift; sourceTree = "<group>"; };
+		398D8D81F062834178FED3A0 /* Observations.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Observations.swift; path = packages/LearningCore/Observations.swift; sourceTree = "<group>"; };
 		8E4E61F4EAF631811CD80CA8 /* EnglishLexUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EnglishLexUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9EF456587D89B155B5CBDFE6 /* Player.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Player.swift; path = packages/Media/Player.swift; sourceTree = "<group>"; };
 		C522B565D52C5CFCD22AEC94 /* demo.zip */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = archive.zip; name = demo.zip; path = fixtures/demo.zip; sourceTree = "<group>"; };
+		8D6CCA4819E9B0F622FAA383 /* sample-a.json */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.json; name = sample-a.json; path = fixtures/observations/sample-a.json; sourceTree = "<group>"; };
 		C8E8C204D1FA050DB23EE6DE /* Flow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Flow.swift; path = ios/UITests/Flow.swift; sourceTree = "<group>"; };
 		E6B343958C643217D8DE9403 /* Pages.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Pages.swift; path = ios/EnglishLex/Pages.swift; sourceTree = "<group>"; };
 		EAEC5A94E9A0A8768527E0E4 /* Coach.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Coach.swift; path = packages/AI/Coach.swift; sourceTree = "<group>"; };
@@ -108,6 +126,14 @@
 				296F690EE42160634FC8200B /* Core.swift */,
 				47ED14B6DB7848A862BF5556 /* Pack.swift */,
 				7355A5A930CAA60C24F25474 /* Store.swift */,
+				359648897C74FE2F3285FF52 /* QuizView.swift */,
+				6AD93A0715321D7807E3AF11 /* Quiz.swift */,
+				4B3C1EFC920E57844B19F8BA /* Questions.swift */,
+				D3AC0087E6F3127178CF2209 /* Training.swift */,
+				91CCD064D2B4D2A026A515B3 /* Inbox.swift */,
+				CDB26AE74ACC6BA496E50821 /* ObservationSync.swift */,
+				08885ED7DAD177ED5A3AFB1B /* ObservationStore.swift */,
+				398D8D81F062834178FED3A0 /* Observations.swift */,
 				EAEC5A94E9A0A8768527E0E4 /* Coach.swift */,
 				9EF456587D89B155B5CBDFE6 /* Player.swift */,
 				E6B343958C643217D8DE9403 /* Pages.swift */,
@@ -116,6 +142,7 @@
 				69066FEC34DE85E236C17203 /* App.swift */,
 				C8E8C204D1FA050DB23EE6DE /* Flow.swift */,
 				C522B565D52C5CFCD22AEC94 /* demo.zip */,
+				8D6CCA4819E9B0F622FAA383 /* sample-a.json */,
 			);
 			sourceTree = "<group>";
 		};
@@ -199,6 +226,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				ADB5A7E42F6A4B5CFD54D532 /* demo.zip in Resources */,
+				2326CB1582D0A0EC79644DA1 /* sample-a.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -219,6 +247,14 @@
 				FBA7A273970B52B3FF029BB0 /* Core.swift in Sources */,
 				E14F3EF77BB62B296B18653C /* Pack.swift in Sources */,
 				80C594C191273F174F251E30 /* Store.swift in Sources */,
+				8F3A490FE3E1943B05E886F3 /* QuizView.swift in Sources */,
+				CA2D9F67247390842D03BEE2 /* Quiz.swift in Sources */,
+				CABFFFD871D195831503CD07 /* Questions.swift in Sources */,
+				66D50D7878CE1A884D403FB6 /* Training.swift in Sources */,
+				8E17BC1178D6DADCFEAC471F /* Inbox.swift in Sources */,
+				2FA2847DB8B82C6B01F0AB30 /* ObservationSync.swift in Sources */,
+				91644E281D6472584BE4DC2C /* ObservationStore.swift in Sources */,
+				FA58B34BFD3F3572B1551914 /* Observations.swift in Sources */,
 				6D7B088230730875CC67A5F7 /* Coach.swift in Sources */,
 				410A9C325DAC13B2FC766C94 /* Player.swift in Sources */,
 				B784BFDD6EC3A0859ECFEEC8 /* Pages.swift in Sources */,

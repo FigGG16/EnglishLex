@@ -1,0 +1,56 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "batches": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "$ref": "observations-v1.json"
+      }
+    },
+    "next_cursor": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 4096
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "has_more": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "schema_version",
+    "batches",
+    "next_cursor",
+    "has_more"
+  ],
+  "if": {
+    "properties": {
+      "has_more": {
+        "const": true
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "next_cursor": {
+        "type": "string",
+        "pattern": "\\S",
+        "maxLength": 4096
+      }
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://englishlex.invalid/schemas/observation-page-v1.json"
+}

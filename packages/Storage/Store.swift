@@ -13,24 +13,43 @@ final class Store {
     try sql("PRAGMA foreign_keys=ON")
     var v: Int32 = 0
     try sql("PRAGMA user_version") { v = sqlite3_column_int($0, 0) }
-    try check(v <= 2)
-    if v == 0 {
-      try transaction {
-        try sql("CREATE TABLE records(kind TEXT,id TEXT,body BLOB NOT NULL,PRIMARY KEY(kind,id))")
-        try sql("PRAGMA user_version=1")
-      }
-    }
-    if v < 2 {
-      if v == 1 && path != ":memory:" {
-        let dst = path + ".v1-" + UUID().uuidString + ".bak"
+    try check(v <= 3)
+    if v < 3 {
+      if v > 0 && path != ":memory:" {
+        let dst = path + ".v" + String(v) + "-" + UUID().uuidString + ".bak"
         try sql("VACUUM INTO ?", [dst])
+        try Self.checkCopy(dst, version: v)
       }
       try transaction {
-        try sql("CREATE VIRTUAL TABLE search USING fts5(id UNINDEXED, content)")
-        try reindex()
-        try sql("PRAGMA user_version=2")
+        if v == 0 {
+          try sql("CREATE TABLE records(kind TEXT,id TEXT,body BLOB NOT NULL,PRIMARY KEY(kind,id))")
+        }
+        if v < 2 {
+          try sql("CREATE VIRTUAL TABLE search USING fts5(id UNINDEXED, content)")
+          try reindex()
+        }
+        try validateLearning()
+        try sql("PRAGMA user_version=3")
       }
     }
+  }
+  static func checkCopy(_ path: String, version: Int32) throws {
+    var copy: OpaquePointer?
+    defer { sqlite3_close(copy) }
+    try check(sqlite3_open_v2(path, &copy, SQLITE_OPEN_READONLY, nil) == SQLITE_OK, "备份不可读")
+    for (q, want) in [
+      ("PRAGMA quick_check", "ok"), ("PRAGMA user_version", String(version)),
+      ("SELECT count(*)>=0 FROM records", "1"),
+    ] {
+      var stmt: OpaquePointer?
+      defer { sqlite3_finalize(stmt) }
+      try check(
+        sqlite3_prepare_v2(copy, q, -1, &stmt, nil) == SQLITE_OK && sqlite3_step(stmt) == SQLITE_ROW
+          && String(cString: sqlite3_column_text(stmt, 0)) == want, "旧库备份校验失败")
+    }
+  }
+  func drop(_ kind: String, _ key: String) throws {
+    try sql("DELETE FROM records WHERE kind=? AND id=?", [kind, key])
   }
   deinit { sqlite3_close(db) }
   private func sql(
@@ -121,6 +140,16 @@ final class Store {
     guard try get("cards", k, Flash.self) == nil, try get("pending", k, Flash.self) == nil else {
       return
     }
+    if identity != nil, !normalized(a.answer).isEmpty {
+      for link in try list("training", TrainingLink.self)
+      where link.cardID != nil && link.skill.label == a.skill {
+        if let c = try get("concept", link.conceptID, Concept.self), c.type == .word,
+          normalized(c.name) == normalized(a.expected), normalized(c.sense) == normalized(a.answer)
+        {
+          return
+        }
+      }
+    }
     var back = a.answer
     if identity == nil {
       let l = try get("lessons", a.lesson, Lesson.self)
@@ -167,7 +196,10 @@ extension Store {
       try sql("DELETE FROM records WHERE kind='pending' AND id=?", [c.id])
     }
   }
-  func grade(_ id: String, _ rating: Rating, event: String = UUID().uuidString) throws {
+  func grade(
+    _ id: String, _ rating: Rating, event: String = UUID().uuidString,
+    response: ResponseRecord? = nil
+  ) throws {
     try transaction {
       guard try get("review_logs", event, Review.self) == nil else { return }
       guard var c = try get("cards", id, Flash.self), !c.paused, c.state.due <= now() else {
@@ -179,11 +211,20 @@ extension Store {
       try put(
         "review_logs", event,
         Review(event: event, card: id, grade: rating, date: date, due: c.state.due))
-      if rating == .again {
+      if let response {
+        try check(response.reviewEvent == event && response.quizID == nil)
+        let q = response.question
+        guard
+          let link = try get("training", q.conceptID + "|" + q.skill.rawValue, TrainingLink.self),
+          link.cardID == id, link.question?.id == q.id
+        else { throw Invalid("题面已变更，请重新作答") }
+        try put("reviewAnswer", event, response)
+        if rating == .again { try put("trainingMistake", event, response) }
+      } else if rating == .again, let lesson = c.lesson, let line = c.line {
         try put(
           "mistakes", event,
           Attempt(
-            id: event, date: date, lesson: c.lesson, line: c.line, skill: c.skill, answer: "",
+            id: event, date: date, lesson: lesson, line: line, skill: c.skill, answer: "",
             expected: c.front, good: false, help: false, cause: "复习遗忘"))
       }
     }
@@ -194,7 +235,7 @@ struct BackupRow: Codable {
   var body: Data
 }
 struct Snapshot: Codable {
-  var version = 2
+  var version = 3
   var rows: [BackupRow]
   var voices: [String: Data]
 }
@@ -204,7 +245,7 @@ struct Backup: Codable {
   func verified() throws -> Snapshot {
     try check(data.sha == checksum, "备份摘要不一致")
     let snap = try JSONDecoder().decode(Snapshot.self, from: data)
-    try check(snap.version == 2 && !snap.rows.isEmpty)
+    try check([2, 3].contains(snap.version) && !snap.rows.isEmpty)
     for name in snap.voices.keys {
       try check(
         name.hasSuffix(".m4a") && name.count == 40
@@ -265,7 +306,7 @@ extension Store {
           try sql("INSERT INTO records VALUES(?,?,?)", [row.kind, row.key], blob: row.body)
         }
         let lessons = try list("lessons", Lesson.self)
-        try check(!lessons.isEmpty)
+        if lessons.isEmpty { try check(try !list("observation", Observation.self).isEmpty) }
         for l in lessons {
           try check(!l.sentences.isEmpty && validID(l.id))
           guard let owner = try get("owner", l.id, String.self),
@@ -280,9 +321,19 @@ extension Store {
         let logs = try list("review_logs", Review.self)
         try check(logs.allSatisfy { ids.contains($0.card) })
         _ = try list("attempts", Attempt.self)
-        _ = try list("pending", Flash.self)
+        let pending = try list("pending", Flash.self)
+        try check(
+          ids.isDisjoint(with: pending.map { $0.id })
+            && Set(pending.map { $0.id }).count == pending.count)
+        for card in cards + pending {
+          try check(
+            try get(ids.contains(card.id) ? "cards" : "pending", card.id, Flash.self) != nil)
+        }
+        _ = try list("mcpSuggestions", LexSuggestions.self)
         _ = try list("settings", Progress.self)
         _ = try list("favorites", Bool.self)
+        try validateLearning()
+        try sql("DELETE FROM records WHERE kind='obsCursor'")
         try reindex()
         if let folder = voiceFolder {
           for (key, voice) in snap.voices {

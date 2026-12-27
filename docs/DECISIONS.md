@@ -19,3 +19,14 @@
 
 - 使用 `tools/content/export_drive.py` 从 `private/nce/` 四册课包生成只含原文、句子 ID 与译文的 Markdown 文件至 Git 忽略的 `private/drive-export/`，供 Gemini Live 通过 Google Drive/Docs 语音陪练读取，原课包与音频不上传。
 - 在 `tools/englishlex_mcp/server.py` 增加只读 `GET /api/vocabulary`，采用独立于 OAuth 登录口令的 Sync Token（scrypt 散列存于 `private/mcp/sync_secret.json`）；iOS 端将 Sync Token 存于本机 Keychain（`EnglishLex.MCPSync`），拉取后复用原有课句校验与预览确认弹窗，不自动改写已有复习卡与 FSRS 状态。
+
+## V2 · M10
+
+客户端按 v1 协议实现，原 MCP 服务、OAuth、隧道、Drive 导出与令牌不参与测试。用新建 iOS 17 模拟器和副本隔离迁移；合成请求只通过注入的传输执行。保持五个 Tab，新流程集中在复习。原工具和旧教材快照的行为见 DATA.md。
+
+## M11–M15 · 离线优先
+
+- 本地 records 继续使用 Codable。更改恢复契约后版本升至 3。词义相同的相近建议由用户显式关联，原证据不改写。高确定性旧词卡匹配名称、技能与非空义项，模糊项须手选。已评分、已关联旧卡或已有小测历史时保护卡片。
+- 知识点、能力与题型独立。原音听写需要精确课句和时间段，合成示范只在明确标识时使用。自由表达与发音由本人自评。题目变更保留旧答卷与原卡排期。
+- 小测以题型与来源剩余配额做贪心选题，各知识点最多一次。来源按当前课、历史错误和会话计算，旧词汇无匹配来源时作为额外练习。题库不足允许短测。强化使用同一张已确认卡，未到期也只加练，绝不调用 grade 或 record。
+- 新观察拉取在 M17 前关闭。文件与网络共享校验器，文件不更新网络进度。旧词汇快照只在确认后替换，未安装教材的建议保留为待关联。M16–M17 见 MCP-HANDOFF.md。

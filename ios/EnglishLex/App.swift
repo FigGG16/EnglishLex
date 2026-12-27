@@ -33,6 +33,7 @@ import SwiftUI
   @Published var attempts = [Attempt]()
   @Published var prefs = Progress()
   @Published var pending = 0
+  @Published var observationChange = 0
   @Published var tab = 0
   @Published var error = ""
   @Published var answer = ""
@@ -91,6 +92,7 @@ import SwiftUI
           }
         }
       #endif
+      try db.seedLegacy()
       try reload()
       if prefs.lesson.isEmpty, let l = lesson, let s = line { select(l, s) }
       if ProcessInfo.processInfo.environment["LEX_TEST"] == nil { try purge() }
@@ -456,6 +458,15 @@ struct MediaPanel: View {
         ForEach([Float(0.75), 1, 1.25], id: \.self) { r in Text(String(format: "%g×", r)).tag(r) }
       }.pickerStyle(.segmented).onChange(of: p.rate) { p.audio?.rate = p.rate }
       Toggle("循环当前音频", isOn: $p.loop)
+      RecordingControls(m: m, p: p)
+    }
+  }
+}
+struct RecordingControls: View {
+  @ObservedObject var m: Model
+  @ObservedObject var p: Player
+  var body: some View {
+    Group {
       Button(p.recording ? "结束录音" : "录制跟读") {
         if p.recording {
           p.finish()
@@ -465,6 +476,13 @@ struct MediaPanel: View {
               let folder = try m.recordingFolder()
               let url = (m.prefs.retention == 0 ? FileManager.default.temporaryDirectory : folder)
                 .appendingPathComponent(UUID().uuidString + ".m4a")
+              #if DEBUG && targetEnvironment(simulator)
+                if ProcessInfo.processInfo.environment["LEX_TEST"] != nil
+                  && ProcessInfo.processInfo.environment["LEX_DENY_MIC"] == "1"
+                {
+                  throw Invalid("未授权麦克风，可继续听写和自评")
+                }
+              #endif
               try await p.begin(url)
             } catch { m.error = error.localizedDescription }
           }

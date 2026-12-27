@@ -1,5 +1,20 @@
 # EnglishLex · 英语精学助手
 
+## 版本边界
+
+- 离线课程、FSRS 与学习记录由 iOS 本机管理。旧 JSON 陪练在「我的 → 陪练与模型」使用任务 ID 回传反馈。
+- M7–M9 已随 `abdcee2` 进入 main。现有 MCP 工具为 `get_lessons` 和 `upsert_vocabulary`，Drive 导出供阅读。「教材」保留原有词汇 JSON 导入和使用独立只读令牌的 GET /api/vocabulary。
+- [V2 计划](docs/V2-PLAN.md) 的观察协议与旧词汇快照独立。新端点默认关闭，M16 服务实现与 M17 真机联调尚未验收。
+
+
+## 试用 V2
+
+打开「复习 → 离线导入 → 载入示例 A」，核对预览后导入。进入「待确认」，分别确认 have lunch 和一般现在时错误。返回复习页逐题作答，查看参考后选择四档评分。进「课后小测」可选择优先课程或自由对话。锁答后退出，回来从历史续答。建议用独立模拟器体验，示例也会写入当前学习库。
+
+本地验收与 M16–M17 接手说明见 [MCP 交接](docs/MCP-HANDOFF.md)。首次升级会生成旧库副本，确保本机有足够空间。[恢复说明](docs/DATA.md) 包含 SQLite 与 JSON 备份版本。
+
+## 应用说明
+
 个人 iPhone 离线学习应用，最低 iOS 17。首次启动直接装入三篇原创样课。《The last train》《An unexpected stop》《A delayed build》均使用本机合成语音。仓库不含商业教材。
 
 ## 从空目录开始

@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "source": "gemini_live",
+  "session_id": "demo-20261227-01",
+  "occurred_at": "2026-12-27T19:30:00+08:00",
+  "lesson_id": "nce.b02.l002",
+  "items": [
+    {
+      "item_id": "i1",
+      "event_id": "e1",
+      "type": "word",
+      "skill": "speaking",
+      "concept": "lunchtime",
+      "sense_zh": "午餐时间",
+      "observed": "I eat lunchtime at 12.",
+      "target": "I have lunch at 12.",
+      "error_type": "confuse",
+      "evidence_kind": "transcript",
+      "explanation_zh": "这里说的是吃午餐。lunch 是午餐，lunchtime 是午餐时间。"
+    },
+    {
+      "item_id": "i2",
+      "event_id": "e1",
+      "type": "collocation",
+      "skill": "speaking",
+      "concept": "have lunch",
+      "observed": "I eat lunchtime at 12.",
+      "target": "I have lunch at 12.",
+      "alternatives": [
+        "I eat lunch at 12."
+      ],
+      "error_type": "collocation_error",
+      "evidence_kind": "transcript",
+      "explanation_zh": "have lunch 和 eat lunch 都可以。",
+      "confidence": 0.86
+    },
+    {
+      "item_id": "i3",
+      "event_id": "e2",
+      "lesson_id": null,
+      "type": "grammar",
+      "skill": "speaking",
+      "concept": "present_simple_extra_be",
+      "observed": "  ",
+      "target": "I go to work every day.",
+      "error_type": "misuse",
+      "evidence_kind": "transcript",
+      "explanation_zh": "这里用一般现在时表达日常习惯，go 前不加 am。"
+    }
+  ]
+}

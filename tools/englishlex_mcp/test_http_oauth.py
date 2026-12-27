@@ -219,7 +219,7 @@ async def run_test() -> None:
                 async with ClientSession(read_stream, write_stream) as session:
                     await session.initialize()
                     tools = sorted(t.name for t in (await session.list_tools()).tools)
-                    assert tools == ["get_lessons", "upsert_vocabulary"], tools
+                    assert tools == ["get_lessons", "submit_learning_observations", "upsert_vocabulary"], tools
                     r = await session.call_tool("get_lessons", {"book": 2, "lesson_numbers": [1]})
                     assert not r.isError and r.structuredContent["lessons"][0]["lessonId"] == "nce.b02.l001"
                     u = await session.call_tool(

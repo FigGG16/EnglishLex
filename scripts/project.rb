@@ -18,6 +18,7 @@ a.build_configurations.each{|c| c.base_configuration_reference=signing}
  t.add_file_references(files.map{|f|p.main_group.new_file(f)})
 end
 a.resources_build_phase.add_file_reference(p.main_group.new_file('fixtures/demo.zip'))
+a.resources_build_phase.add_file_reference(p.main_group.new_file("fixtures/observations/sample-a.json"))
 {'open-spaced-repetition/swift-fsrs'=>['FSRS','6.0.0'],'weichsel/ZIPFoundation'=>['ZIPFoundation','0.9.19']}.each do |repo,(name,v)|
  ref=p.new(Xcodeproj::Project::Object::XCLocalSwiftPackageReference)
  ref.relative_path=".build/checkouts/#{repo.split("/").last}"

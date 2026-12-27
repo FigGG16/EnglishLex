@@ -127,9 +127,10 @@ struct Reader: View {
               Text("\(tip.word) · \(tip.label)  \(tip.meaningZh ?? "")")
               if let meaning = tip.meaningZh, tip.mark != "known" {
                 Button("加入阅读复习 · " + tip.word) {
-                  let key = l.occurrences?.first {
-                    $0.sentence == s.id && $0.form.lowercased() == tip.word.lowercased()
-                  }?.sense ?? tip.word.lowercased()
+                  let key =
+                    l.occurrences?.first {
+                      $0.sentence == s.id && $0.form.lowercased() == tip.word.lowercased()
+                    }?.sense ?? tip.word.lowercased()
                   m.add(l, s, tip.word, meaning, "阅读", key)
                 }.buttonStyle(.borderless)
               }
@@ -233,9 +234,23 @@ struct Reviews: View {
   @ObservedObject var m: Model
   @State private var show = false
   @State private var guess = ""
+  @State private var skipped = Set<String>()
+  @State private var event = UUID().uuidString
   var body: some View {
+    let links =
+      LearningFeatures.enabled ? ((try? m.db.list("training", TrainingLink.self)) ?? []) : []
+    let next = m.due.first {
+      !skipped.contains($0.id) && (LearningFeatures.enabled || !$0.id.hasPrefix("concept|"))
+    }
     List {
-      if let c = m.due.first {
+      if LearningFeatures.enabled && !show {
+        InboxSection(m: m)
+        NavigationLink("课后小测") { QuizHub(m: m) }
+        LearningSummary(m: m, links: links)
+      }
+      if let c = next, let q = links.first(where: { $0.cardID == c.id })?.question {
+        ReviewQuestion(m: m, card: c, q: q) { skipped.insert(c.id) }.id(q.id)
+      } else if let c = next {
         Section("\(c.skill) · 待复习 \(m.due.count)") {
           if ["听辨", "听写", "盲听", "拼写"].contains(c.skill) {
             Button("听音") {
@@ -247,7 +262,7 @@ struct Reviews: View {
                 {
                   try m.player.play(m.db.audio(lesson), line)
                 } else {
-                  try m.player.play(nil, Line(id: c.line, text: c.front))
+                  try m.player.play(nil, Line(id: c.line ?? c.id, text: c.front))
                 }
               }
             }
@@ -273,7 +288,7 @@ struct Reviews: View {
             ForEach(1...4, id: \.self) { n in
               Button(["重来 · Again", "困难 · Hard", "记得 · Good", "轻松 · Easy"][n - 1]) {
                 m.run {
-                  try m.db.grade(c.id, .init(rawValue: n)!)
+                  try m.db.grade(c.id, .init(rawValue: n)!, event: event)
                   try m.reload()
                   show = false
                   guess = ""
@@ -284,6 +299,9 @@ struct Reviews: View {
             Button("显示答案") { show = true }
           }
         }
+        Button("跳过本张") { skipped.insert(c.id) }
+      } else if !m.due.isEmpty {
+        Button("继续复习已跳过的卡") { skipped.removeAll() }
       } else {
         ContentUnavailableView("暂无到期卡", systemImage: "checkmark.circle")
       }
@@ -305,7 +323,11 @@ struct Reviews: View {
           }
         }
       }
-    }.navigationTitle("复习")
+    }.navigationTitle("复习").onChange(of: next?.id) {
+      show = false
+      guess = ""
+      event = UUID().uuidString
+    }
   }
 }
 struct Profile: View {
@@ -347,25 +369,7 @@ struct Profile: View {
   }
 }
 
-private struct LexSuggestions: Codable {
-  struct Item: Codable {
-    let lessonId, sentenceId, word: String
-    let meaningZh, mark: String?
-    var label: String {
-      switch mark {
-      case "new": return "新词"
-      case "unfamiliar": return "陌生"
-      case "memorize": return "建议背诵"
-      case "known": return "已熟悉"
-      default: return "补充释义"
-      }
-    }
-  }
-  let version: Int
-  let items: [Item]
-}
-
-private enum SyncVault {
+enum SyncVault {
   static var query: [String: Any] {
     [
       kSecClass as String: kSecClassGenericPassword,
@@ -407,6 +411,7 @@ private struct SuggestionImport: View {
   @State private var choosing = false
   @State private var configuring = false
   @State private var pulling = false
+  @State private var unmatched = 0
   @State private var preview: LexSuggestions?
   @State private var endpoint =
     UserDefaults.standard.string(forKey: "mcpSyncEndpoint")
@@ -422,15 +427,18 @@ private struct SuggestionImport: View {
       let batch = try JSONDecoder().decode(LexSuggestions.self, from: data)
       let ids = Dictionary(
         uniqueKeysWithValues: m.lessons.map { ($0.id, Set($0.sentences.map(\.id))) })
-      guard batch.version == 1, !batch.items.isEmpty, batch.items.allSatisfy({ i in
-        ids[i.lessonId]?.contains(i.sentenceId) == true && !i.word.isEmpty &&
-          i.word.count <= 120 && (i.meaningZh?.count ?? 0) <= 500 &&
-          (i.mark != nil || !(i.meaningZh ?? "").isEmpty) &&
-          (i.mark.map { ["new","unfamiliar","memorize","known"].contains($0) } ?? true)
-      }) else {
+      guard batch.version == 1, !batch.items.isEmpty,
+        batch.items.allSatisfy({ i in
+          validID(i.lessonId) && validID(i.sentenceId) && !normalized(i.word).isEmpty
+            && i.word.count <= 120 && (i.meaningZh?.count ?? 0) <= 500
+            && (i.mark != nil || !(i.meaningZh ?? "").isEmpty)
+            && (i.mark.map { ["new", "unfamiliar", "memorize", "known"].contains($0) } ?? true)
+        })
+      else {
         m.error = batch.items.isEmpty ? "云端暂无词汇建议" : "建议格式或课句编号不匹配，未导入"
         return
       }
+      unmatched = batch.items.filter { ids[$0.lessonId]?.contains($0.sentenceId) != true }.count
       preview = batch
     }
   }
@@ -484,68 +492,74 @@ private struct SuggestionImport: View {
       }
       Button("导入词汇建议") { choosing = true }
     }
-      .fileImporter(isPresented: $choosing, allowedContentTypes: [.json]) { result in
-        m.run {
-          let url = try result.get()
-          let granted = url.startAccessingSecurityScopedResource()
-          defer { if granted { url.stopAccessingSecurityScopedResource() } }
-          let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize
-          guard let size, size <= 8 * 1024 * 1024 else {
-            m.error = "请选择不超过 8 MB 的建议文件"
-            return
+    .fileImporter(isPresented: $choosing, allowedContentTypes: [.json]) { result in
+      m.run {
+        let url = try result.get()
+        let granted = url.startAccessingSecurityScopedResource()
+        defer { if granted { url.stopAccessingSecurityScopedResource() } }
+        let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize
+        guard let size, size <= 8 * 1024 * 1024 else {
+          m.error = "请选择不超过 8 MB 的建议文件"
+          return
+        }
+        accept(try Data(contentsOf: url))
+      }
+    }
+    .sheet(isPresented: $configuring) {
+      NavigationStack {
+        Form {
+          Section("EnglishLex 云端只读同步") {
+            TextField("HTTPS 地址", text: $endpoint)
+              .textInputAutocapitalization(.never)
+              .autocorrectionDisabled()
+              .keyboardType(.URL)
+            SecureField("Sync Token（elx_sync_...）", text: $tokenInput)
+              .textInputAutocapitalization(.never)
+              .autocorrectionDisabled()
           }
-          accept(try Data(contentsOf: url))
-        }
-      }
-      .sheet(isPresented: $configuring) {
-        NavigationStack {
-          Form {
-            Section("EnglishLex 云端只读同步") {
-              TextField("HTTPS 地址", text: $endpoint)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .keyboardType(.URL)
-              SecureField("Sync Token（elx_sync_...）", text: $tokenInput)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            }
-            Section {
-              Button("保存并立即拉取") {
-                m.run {
-                  let clean = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
-                  UserDefaults.standard.set(clean, forKey: "mcpSyncEndpoint")
-                  try SyncVault.save(tokenInput)
-                }
-                configuring = false
-                if !SyncVault.read().isEmpty { pullFromCloud() }
+          Section {
+            Button("保存并立即拉取") {
+              m.run {
+                let clean = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
+                UserDefaults.standard.set(clean, forKey: "mcpSyncEndpoint")
+                try SyncVault.save(tokenInput)
+                UserDefaults.standard.set(UUID().uuidString, forKey: "obsInstance")
               }
-              Button("仅保存") {
-                m.run {
-                  let clean = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
-                  UserDefaults.standard.set(clean, forKey: "mcpSyncEndpoint")
-                  try SyncVault.save(tokenInput)
-                }
-                configuring = false
-              }
-              Button("取消", role: .cancel) { configuring = false }
-            } footer: {
-              Text("令牌仅保存在本机钥匙串中，只用于只读拉取 Mac 上的词汇建议，不会改动已有卡片或学习进度。")
+              configuring = false
+              if !SyncVault.read().isEmpty { pullFromCloud() }
             }
-          }.navigationTitle("云端同步设置")
-        }
+            Button("仅保存") {
+              m.run {
+                let clean = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
+                UserDefaults.standard.set(clean, forKey: "mcpSyncEndpoint")
+                try SyncVault.save(tokenInput)
+                UserDefaults.standard.set(UUID().uuidString, forKey: "obsInstance")
+              }
+              configuring = false
+            }
+            Button("取消", role: .cancel) { configuring = false }
+          } footer: {
+            Text("令牌仅保存在本机钥匙串中，只用于只读拉取 Mac 上的词汇建议，不会改动已有卡片或学习进度。")
+          }
+        }.navigationTitle("云端同步设置")
       }
-      .alert("替换本机全部 MCP 词汇建议？", isPresented: Binding(
+    }
+    .alert(
+      "替换本机全部 MCP 词汇建议？",
+      isPresented: Binding(
         get: { preview != nil }, set: { if !$0 { preview = nil } }
-      ), presenting: preview) { batch in
-        Button("取消", role: .cancel) {}
-        Button("确认导入") {
-          m.run {
-            try m.db.put("mcpSuggestions", "current", batch)
-            m.error = "已导入 \(batch.items.count) 条建议，请打开对应课文"
-          }
+      ), presenting: preview
+    ) { batch in
+      Button("取消", role: .cancel) {}
+      Button("确认导入") {
+        m.run {
+          let report = try m.db.importLegacy(batch)
+          m.observationChange += 1
+          m.error = "已导入 \(batch.items.count) 条建议，候选池" + report.summary + "，请打开对应课文"
         }
-      } message: { batch in
-        Text("共 \(batch.items.count) 条。个人笔记、已有卡片和复习进度保持不变。")
       }
+    } message: { batch in
+      Text("共 \(batch.items.count) 条，其中 \(unmatched) 条课句待关联。个人笔记、已有卡片和复习进度保持不变。")
+    }
   }
 }

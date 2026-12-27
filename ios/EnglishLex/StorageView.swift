@@ -144,6 +144,8 @@ struct StorageView: View {
               "before-restore.json")
             try m.db.backup(voiceFolder: folder).write(to: rollback, options: .atomic)
             try m.db.restore(data, voiceFolder: folder)
+            try m.db.seedLegacy()
+            m.observationChange += 1
             m.reset()
             try m.reload()
             m.skill = m.prefs.mode ?? "听写"
