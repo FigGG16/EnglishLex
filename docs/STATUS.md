@@ -1,5 +1,14 @@
 # EnglishLex V1 当前状态
 
+> 2026-12-27 16:57 UTC+08 · M9 PASS（Google Drive 1–4 册导出 + iOS 云端一键拉取词汇建议）。新增 [export_drive.py](file:///Users/felixhuang/Code/EnglishLex/tools/content/export_drive.py)，已将 `private/nce/` 第 1–4 册全部 276 课（72/96/60/48）导出为分课 Markdown 与索引至 Git 忽略的 `private/drive-export/`，可直接上传 Google Drive 供 Gemini Live 语音陪练读取。同时为 `tools/englishlex_mcp/server.py` 增加独立只读 Sync Token 鉴权的 `GET /api/vocabulary`（散列存 `private/mcp/sync_secret.json`），通过 `test_http_oauth.py`、`test_stdio.py` 及公网 `https://english-mcp.vietlex.bond/api/vocabulary` 401/200 实测；iOS [Pages.swift](file:///Users/felixhuang/Code/EnglishLex/ios/EnglishLex/Pages.swift) 新增「拉取云端词汇建议」与 Keychain 令牌配置（复用现有校验与预览确认，不改已有卡片与学习进度），`./scripts/verify.sh` 全通过，备份真机库至 `private/phone/before-m9.sqlite` 后原位安装至 iPhone 18 Pro Max 并通过 `--verify-nce` 复核。
+
+
+> 2026-12-27 16:40 UTC+08 · M8 PASS（远程 Streamable HTTP MCP + 独立 OAuth 2.1 + Cloudflare Tunnel + Gemini 手机端实测）。在保留默认 `stdio` 模式的前提下，新增 [oauth.py](file:///Users/felixhuang/Code/EnglishLex/tools/englishlex_mcp/oauth.py)、[test_http_oauth.py](file:///Users/felixhuang/Code/EnglishLex/tools/englishlex_mcp/test_http_oauth.py) 与 [run-mcp-http.sh](file:///Users/felixhuang/Code/EnglishLex/scripts/run-mcp-http.sh)，本地监听 `127.0.0.1:8131`（独立口令散列与 OAuth 状态存于 Git 忽略的 `private/mcp/oauth_secret.json` 与 `oauth_state.json`，不与 VietLex 共用凭据或路由）。通过复用现有 Cloudflare Tunnel 新增独立子域名 `english-mcp.vietlex.bond`，公网 HTTPS、OAuth 2.1 发现、DCR 动态注册、PKCE 授权、Token 签发及 Gemini 手机端真实调用 `get_lessons`（第二册第 2 课）与 `upsert_vocabulary`（写入 `nce.b02.l002/s4` `lunchtime` 至 `private/mcp/EnglishLex-vocabulary.json`）全部验收通过。
+
+
+> 2026-12-27 15:41 UTC+08 · M7 PASS（Mac MCP 服务 + Antigravity 配置 + iOS 词汇建议导入编译与真机原位更新）。已集成 `tools/englishlex_mcp/`（仅 `get_lessons` 与 `upsert_vocabulary`），通过 `test_stdio.py` 及新概念四册 r2 实料 stdio 验证；已写入 `~/.gemini/config/mcp_config.json` 并生成 `private/mcp/EnglishLex-vocabulary.json`；`ios-import.patch` 合入 `ios/EnglishLex/Pages.swift` 后 `./scripts/verify.sh`（内容 9/9、Swift 8/8、XCUITest 3/3）及 `LEX_CHECK_NCE=1 swift test`（9/9）通过；已备份真机库至 `private/phone/before-m7.sqlite`，签名编译并原位安装至 iPhone 18 Pro Max，`--verify-nce` 复核 348 课号/276 音轨/6040 双语时段通过（`private/phone/check-m7.txt`），已有学习记录未改动。待用户手动完成：重载 Antigravity MCP 服务、隔空投送 `private/mcp/EnglishLex-vocabulary.json` 在 iPhone 实点「教材 → 导入词汇建议」。
+
+
 > 2026-12-27 14:21 UTC+08 · 用户授权首次提交至 GitHub 私有仓库 FigGG16/EnglishLex，分支 main。以 git status -sb 和 git log -1 为准。后续推送仍需明确授权。签名配置见 README，私有教材、备份和本机凭据不入库。
 
 
@@ -22,6 +31,9 @@
 | M5.network | BLOCKED | 用户 API 项目 | Coach.swift | 模型可用性与真实扣费调用未测 |
 | M6 | BLOCKED | M1–M5 | StorageView、Store.swift、docs | 本机迁移、恢复、干净目录、Release 构建 PASS。实料导入通过，真机、独立接手待验 |
 | M6.manual | TODO | 验收设备或新会话 | docs/ACCEPTANCE.md | 执行末尾人工清单并追加证据 |
+| M7 | PASS | M6.phone | tools/englishlex_mcp、ios/EnglishLex/Pages.swift | Mac MCP stdio + 新概念四册实料 + Antigravity 配置 + verify.sh + 真机签名更新与 --verify-nce 通过；待人工重载 MCP 及真机点选导入 JSON |
+| M8 | PASS | M7 | tools/englishlex_mcp/oauth.py、server.py、scripts/run-mcp-http.sh | 本地 Streamable HTTP（127.0.0.1:8131）+ 独立 OAuth 2.1 + test_http_oauth/test_stdio 通过；Cloudflare Tunnel `english-mcp.vietlex.bond` 公网与 Gemini 手机端真实调用 `get_lessons`、`upsert_vocabulary` 全通过 |
+| M9 | PASS | M8 | tools/content/export_drive.py、tools/englishlex_mcp、ios/EnglishLex/Pages.swift | 1–4 册 276 课导出至 `private/drive-export/`；`GET /api/vocabulary` 公网 401/200 通过；iOS 一键云端拉取 + Keychain 令牌编译、verify.sh 与真机原位部署复核通过 |
 
 ## 时间线
 
@@ -106,3 +118,27 @@ M6 TODO 依赖 M5，范围见 PLAN §8
 - 2026-12-27 14:21:29 CST +0800 M6.git.preflight PASS 私有仓库 FigGG16/EnglishLex 已创建，签名配置隔离后 iOS 构建、9 个 Python 及 9 个 Swift 测试通过
 
 - 2026-12-27 14:21:49 CST +0800 M6.git PASS GitHub FigGG16/EnglishLex 已核实 private，默认分支 main，首个提交 8152689 与远端 SHA 一致。
+
+- 2026-12-27 15:37:37 CST +0800 M7 DOING 集成两个 MCP 接口（get_lessons、upsert_vocabulary），用新概念真实教材验证，配置 Antigravity MCP，并完成 iOS 词汇建议导入、编译和真机验收
+
+- 2026-12-27 15:38:51 CST +0800 M7.mcp PASS tools/englishlex_mcp 已集成并通过 test_stdio.py、新概念四册 r2 实料 stdio 验证及 ~/.gemini/config/mcp_config.json 配置验证（仅暴露 get_lessons、upsert_vocabulary）
+
+- 2026-12-27 15:41:51 CST +0800 M7.ios PASS ios-import.patch 合入 Pages.swift；verify.sh（内容 9/9、Swift 8/8、XCUITest 3/3）与 LEX_CHECK_NCE=1 swift test（9/9）通过；已备份真机库至 private/phone/before-m7.sqlite，签名编译并原位安装至 iPhone 18 Pro Max，--verify-nce 复核四册 348/276/6040 通过
+
+- 2026-12-27 15:41:51 CST +0800 M7 PASS 两个 MCP 接口集成、新概念四册实料验证、Antigravity MCP 配置、iOS 编译与真机原位部署全部完成，已有学习记录未改动；待用户重载 Antigravity MCP 并真机点选导入词汇建议 JSON
+
+- 2026-12-27 15:45:17 CST +0800 M7.agy PASS Antigravity 已自动热加载 englishlex MCP 服务（仅发现 get_lessons、upsert_vocabulary），并通过 call_mcp_tool 实测读取新概念第二册第 1–3 课及幂等写入 private/mcp/EnglishLex-vocabulary.json 全部通过
+
+- 2026-12-27 16:18:46 CST +0800 M8 DOING 新增 EnglishLex MCP Streamable HTTP（127.0.0.1:8131）与兼容 Gemini 的独立 OAuth 授权，保留 stdio 模式，本地验证后再复用现有 Cloudflare Tunnel 配置 english-mcp.vietlex.bond（不动 VietLex）
+
+- 2026-12-27 16:21:55 CST +0800 M8.local PASS tools/englishlex_mcp 新增 Streamable HTTP 与独立 OAuth 2.1（oauth.py），test_http_oauth.py 与 test_stdio.py 全通过
+
+- 2026-12-27 16:29:55 CST +0800 M8.public PASS 公网 https://english-mcp.vietlex.bond/health（276 课）、OAuth 发现端点、受保护资源发现端点及 /mcp 未授权 401 均已公网实测通过
+
+- 2026-12-27 16:40:25 CST +0800 M8 PASS Gemini 网页端 OAuth 授权与 Gemini 手机端真实调用 english-mcp.vietlex.bond/mcp 全部通过（get_lessons 读取新概念第二册第 2 课、upsert_vocabulary 写入 nce.b02.l002/s4 lunchtime 至 private/mcp/EnglishLex-vocabulary.json），本地 stdio 模式零回退，未动 VietLex
+
+- 2026-12-27 16:43:21 CST +0800 M8.servicedesk PASS 已注册 ~/Library/LaunchAgents/com.englishlex.mcp.plist 并接入 /Users/felixhuang/Code/ServiceDesk（EnglishLex · mcp · 8131），重编 ~/Applications/本机服务台.app；launchd 接管后本机与公网 /health 均正常，VietLex 服务未受影响
+
+- 2026-12-27 16:53:11 CST +0800 M9 DOING 导出新概念 1–4 册至 Google Drive 友好分课文本（private/drive-export），并为 MCP 服务与 iOS App 增加独立鉴权的云端词汇建议一键拉取（GET /api/vocabulary）
+
+- 2026-12-27 16:57:37 CST +0800 M9 PASS 1–4 册 276 课已导出至 private/drive-export/；GET /api/vocabulary（独立只读 Sync Token）已重载上线并通过公网 401/200 验证；iOS 一键拉取云端词汇建议编译、verify.sh、真机备份及原位安装 --verify-nce 全部通过

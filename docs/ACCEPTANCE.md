@@ -1,5 +1,14 @@
 # V1 验收记录
 
+> 2026-12-27 16:57 UTC+08 · M9 PASS。`tools/content/export_drive.py` 导出新概念 1–4 册共 276 课（72/96/60/48）至 `private/drive-export/`；`tools/englishlex_mcp/server.py` 新增 `GET /api/vocabulary`（独立 Sync Token 鉴权），`test_http_oauth.py`、`test_stdio.py` 及公网 `https://english-mcp.vietlex.bond/api/vocabulary` 无令牌 401 / 带令牌 200 均通过；iOS `Pages.swift` 新增云端一键拉取与 Keychain 令牌配置，`./scripts/verify.sh`（内容 9/9、Swift 8/8、XCUITest 3/3）通过，备份 `private/phone/before-m9.sqlite` 后原位安装至 iPhone 18 Pro Max 并通过 `--verify-nce` 复核（`private/phone/check-m9.txt`）。人工待验：上传 `private/drive-export/` 至 Google Drive 供 Gemini Live 读取；iPhone 教材页首次点「拉取云端词汇建议」填入 Sync Token 完成真机一键拉取。
+
+
+> 2026-12-27 16:40 UTC+08 · M8 PASS。新增 Streamable HTTP（`127.0.0.1:8131`，`stateless_http=True`）与独立 OAuth 2.1 授权（`tools/englishlex_mcp/oauth.py`，scrypt 口令校验、RFC 9728 / RFC 8414 发现、RFC 7591 动态注册、PKCE S256、Refresh 轮换、Revoke 吊销、Host 防重绑定）。`test_http_oauth.py` 与 `test_stdio.py` 全通过；复用现有 Cloudflare Tunnel 新增 `english-mcp.vietlex.bond`（不动 VietLex 路由与凭据），公网 `/health`（276 课）、OAuth 发现端点及 `/mcp` 未授权 401 全部通过；Gemini 网页端完成自定义应用关联与 OAuth 登录授权（`POST /token` 200、`ListToolsRequest` 200），Gemini 手机端实测调用 `get_lessons`（新概念第二册第 2 课）与 `upsert_vocabulary`（写入 `nce.b02.l002/s4` `lunchtime` 至 `private/mcp/EnglishLex-vocabulary.json`）端到端通过。
+
+
+> 2026-12-27 15:45 UTC+08 · M7 PASS。已集成 `tools/englishlex_mcp`（仅 `get_lessons`、`upsert_vocabulary`），通过 `.work/lex-mcp/bin/python tools/englishlex_mcp/test_stdio.py`、新概念四册 r2 实料 stdio 验证，以及 Antigravity 真实 MCP 通道实测（自动热加载 `~/.gemini/config/mcp_config.json`，仅发现 2 个工具，`get_lessons` 实读第二册第 1–3 课、`upsert_vocabulary` 幂等写入 `private/mcp/EnglishLex-vocabulary.json` 均通过）；合入 `ios-import.patch`（`ios/EnglishLex/Pages.swift`）后 `./scripts/verify.sh`（内容 9/9、Swift 8/8、XCUITest 3/3）及 `LEX_CHECK_NCE=1 swift test`（9/9）全通过；真机更新前备份 `private/phone/before-m7.sqlite`，签名编译原位安装至 iPhone 18 Pro Max 并以 `--verify-nce` 复核四册 348 课号/276 音轨/6040 双语时段通过（`private/phone/check-m7.txt`），已有学习记录未改动。人工待验：iPhone 隔空投送 `private/mcp/EnglishLex-vocabulary.json` 实点「教材 → 导入词汇建议 → 打开第二册第 1 课 → 关闭遮挡原文」。
+
+
 > 2026-12-27 14:14 UTC+08 · M6.phone PASS。iPhone 18 Pro Max 已完成签名原位更新，机内导入四册后重启复核 348 课号、276 条录音摘要、6040 个双语时段，临时包已清除。原库备份与两次一致的回执保存在 Git 忽略的 private/phone。Debug 版仅显式开发启动参数 --import-nce 或 --verify-nce 触发专项流程。后续仍需人工验收真机听感、耳机、锁屏、录音及中断。以下旧记录以此为准。
 
 

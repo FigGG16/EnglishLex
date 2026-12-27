@@ -1,3 +1,4 @@
+import Security
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -10,6 +11,7 @@ struct Library: View {
   @State private var changes = ""
   var body: some View {
     List {
+      SuggestionImport(m: m)
       Picker("分册", selection: $book) {
         Text("全部").tag(0)
         ForEach(Set(m.lessons.map { $0.book }.filter { $0 > 0 }).sorted(), id: \.self) {
@@ -92,6 +94,7 @@ struct Reader: View {
   @State private var translation = false
   @State private var note = ""
   @State private var favorite = false
+  @State private var tips: [LexSuggestions.Item] = []
   var body: some View {
     List {
       Button("从头盲听") {
@@ -116,6 +119,19 @@ struct Reader: View {
                 ForEach(Array(words(s.text).enumerated()), id: \.offset) { _, w in
                   NavigationLink(w) { WordDetail(m: m, l: l, s: s, word: w) }.buttonStyle(.bordered)
                 }
+              }
+            }
+            let matches = tips.filter { $0.sentenceId == s.id }
+            ForEach(matches.indices, id: \.self) { i in
+              let tip = matches[i]
+              Text("\(tip.word) · \(tip.label)  \(tip.meaningZh ?? "")")
+              if let meaning = tip.meaningZh, tip.mark != "known" {
+                Button("加入阅读复习 · " + tip.word) {
+                  let key = l.occurrences?.first {
+                    $0.sentence == s.id && $0.form.lowercased() == tip.word.lowercased()
+                  }?.sense ?? tip.word.lowercased()
+                  m.add(l, s, tip.word, meaning, "阅读", key)
+                }.buttonStyle(.borderless)
               }
             }
             if translation { Text(s.zh ?? "暂无译文").foregroundStyle(.secondary) }
@@ -157,6 +173,8 @@ struct Reader: View {
         Button("保存笔记") { m.run { try m.db.put("notes", l.id, note) } }
       }
     }.navigationTitle(l.title).onAppear {
+      let batch = try? m.db.get("mcpSuggestions", "current", LexSuggestions.self)
+      tips = batch?.items.filter { $0.lessonId == l.id } ?? []
       note = (try? m.db.get("notes", l.id, String.self)) ?? ""
       favorite = (try? m.db.get("favorites", l.id, Bool.self)) ?? false
     }
@@ -326,5 +344,208 @@ struct Profile: View {
         }
       }
     }.navigationTitle("我的")
+  }
+}
+
+private struct LexSuggestions: Codable {
+  struct Item: Codable {
+    let lessonId, sentenceId, word: String
+    let meaningZh, mark: String?
+    var label: String {
+      switch mark {
+      case "new": return "新词"
+      case "unfamiliar": return "陌生"
+      case "memorize": return "建议背诵"
+      case "known": return "已熟悉"
+      default: return "补充释义"
+      }
+    }
+  }
+  let version: Int
+  let items: [Item]
+}
+
+private enum SyncVault {
+  static var query: [String: Any] {
+    [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: "EnglishLex.MCPSync",
+      kSecAttrAccount as String: "token",
+    ]
+  }
+  static func save(_ value: String) throws {
+    let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+    var q = query
+    if trimmed.isEmpty {
+      SecItemDelete(q as CFDictionary)
+      return
+    }
+    q[kSecValueData as String] = Data(trimmed.utf8)
+    q[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+    let code = SecItemAdd(q as CFDictionary, nil)
+    if code == errSecDuplicateItem {
+      try check(
+        SecItemUpdate(
+          query as CFDictionary, [kSecValueData as String: Data(trimmed.utf8)] as CFDictionary)
+          == errSecSuccess, "钥匙串更新失败")
+    } else {
+      try check(code == errSecSuccess, "钥匙串写入失败")
+    }
+  }
+  static func read() -> String {
+    var q = query
+    q[kSecReturnData as String] = true
+    var item: CFTypeRef?
+    guard SecItemCopyMatching(q as CFDictionary, &item) == errSecSuccess, let d = item as? Data
+    else { return "" }
+    return String(decoding: d, as: UTF8.self)
+  }
+}
+
+private struct SuggestionImport: View {
+  @ObservedObject var m: Model
+  @State private var choosing = false
+  @State private var configuring = false
+  @State private var pulling = false
+  @State private var preview: LexSuggestions?
+  @State private var endpoint =
+    UserDefaults.standard.string(forKey: "mcpSyncEndpoint")
+    ?? "https://english-mcp.vietlex.bond/api/vocabulary"
+  @State private var tokenInput = ""
+
+  private func accept(_ data: Data) {
+    m.run {
+      guard data.count <= 8 * 1024 * 1024 else {
+        m.error = "请选择不超过 8 MB 的建议文件"
+        return
+      }
+      let batch = try JSONDecoder().decode(LexSuggestions.self, from: data)
+      let ids = Dictionary(
+        uniqueKeysWithValues: m.lessons.map { ($0.id, Set($0.sentences.map(\.id))) })
+      guard batch.version == 1, !batch.items.isEmpty, batch.items.allSatisfy({ i in
+        ids[i.lessonId]?.contains(i.sentenceId) == true && !i.word.isEmpty &&
+          i.word.count <= 120 && (i.meaningZh?.count ?? 0) <= 500 &&
+          (i.mark != nil || !(i.meaningZh ?? "").isEmpty) &&
+          (i.mark.map { ["new","unfamiliar","memorize","known"].contains($0) } ?? true)
+      }) else {
+        m.error = batch.items.isEmpty ? "云端暂无词汇建议" : "建议格式或课句编号不匹配，未导入"
+        return
+      }
+      preview = batch
+    }
+  }
+
+  private func pullFromCloud() {
+    let token = SyncVault.read()
+    guard !token.isEmpty else {
+      tokenInput = ""
+      configuring = true
+      return
+    }
+    let cleanURL = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let url = URL(string: cleanURL), url.scheme == "https" else {
+      m.error = "请填写有效的 HTTPS 拉取地址"
+      return
+    }
+    pulling = true
+    Task {
+      defer { pulling = false }
+      do {
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 15
+        req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        if code == 401 {
+          m.error = "同步令牌无效或已轮换，请在云端同步设置中重新填写"
+          return
+        }
+        guard (200..<300).contains(code) else {
+          m.error = "拉取失败（HTTP \(code)）"
+          return
+        }
+        accept(data)
+      } catch {
+        m.error = "拉取失败：" + error.localizedDescription
+      }
+    }
+  }
+
+  var body: some View {
+    Group {
+      HStack {
+        Button(pulling ? "正在拉取…" : "拉取云端词汇建议") { pullFromCloud() }
+          .disabled(pulling)
+        Spacer()
+        Button("设置") {
+          tokenInput = SyncVault.read()
+          configuring = true
+        }.buttonStyle(.borderless).foregroundStyle(.secondary)
+      }
+      Button("导入词汇建议") { choosing = true }
+    }
+      .fileImporter(isPresented: $choosing, allowedContentTypes: [.json]) { result in
+        m.run {
+          let url = try result.get()
+          let granted = url.startAccessingSecurityScopedResource()
+          defer { if granted { url.stopAccessingSecurityScopedResource() } }
+          let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize
+          guard let size, size <= 8 * 1024 * 1024 else {
+            m.error = "请选择不超过 8 MB 的建议文件"
+            return
+          }
+          accept(try Data(contentsOf: url))
+        }
+      }
+      .sheet(isPresented: $configuring) {
+        NavigationStack {
+          Form {
+            Section("EnglishLex 云端只读同步") {
+              TextField("HTTPS 地址", text: $endpoint)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.URL)
+              SecureField("Sync Token（elx_sync_...）", text: $tokenInput)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            }
+            Section {
+              Button("保存并立即拉取") {
+                m.run {
+                  let clean = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
+                  UserDefaults.standard.set(clean, forKey: "mcpSyncEndpoint")
+                  try SyncVault.save(tokenInput)
+                }
+                configuring = false
+                if !SyncVault.read().isEmpty { pullFromCloud() }
+              }
+              Button("仅保存") {
+                m.run {
+                  let clean = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
+                  UserDefaults.standard.set(clean, forKey: "mcpSyncEndpoint")
+                  try SyncVault.save(tokenInput)
+                }
+                configuring = false
+              }
+              Button("取消", role: .cancel) { configuring = false }
+            } footer: {
+              Text("令牌仅保存在本机钥匙串中，只用于只读拉取 Mac 上的词汇建议，不会改动已有卡片或学习进度。")
+            }
+          }.navigationTitle("云端同步设置")
+        }
+      }
+      .alert("替换本机全部 MCP 词汇建议？", isPresented: Binding(
+        get: { preview != nil }, set: { if !$0 { preview = nil } }
+      ), presenting: preview) { batch in
+        Button("取消", role: .cancel) {}
+        Button("确认导入") {
+          m.run {
+            try m.db.put("mcpSuggestions", "current", batch)
+            m.error = "已导入 \(batch.items.count) 条建议，请打开对应课文"
+          }
+        }
+      } message: { batch in
+        Text("共 \(batch.items.count) 条。个人笔记、已有卡片和复习进度保持不变。")
+      }
   }
 }

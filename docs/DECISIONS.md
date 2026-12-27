@@ -8,3 +8,14 @@
 - 使用 FSRS-6 固定默认权重，事件日志写入算法版本。每天新卡数量和以每分钟两张估算的积压预算取较小值。若更换算法保留日志和旧状态，通过新版本迁移回放验证，不重置用户卡片。
 - 对外发送默认关闭。API 采用 [Gemini generateContent](https://ai.google.dev/api/generate-content)，使用 [官方密钥说明](https://ai.google.dev/gemini-api/docs/api-key) 中的请求头，不预置模型。可用性需要用户 API 项目通过 [模型列表](https://ai.google.dev/api/models) 核验。联网失败时切回文件方式。无后台模型服务，不读取 VietLex。
 - 回退前导出当前数据，保留现库。v1 数据库迁移时自动生成同目录独立备份，旧代码只在独立副本上读取对应版本；不要把旧数据覆盖到继续学习后的库。课程更新采用修订号递增，旧文本保留在 history。
+
+## 2026-12-27 · M8 远程 Streamable HTTP MCP 与独立 OAuth 2.1
+
+- 保留 `tools/englishlex_mcp/server.py` 默认 `stdio` 模式供本机 Antigravity 使用，新增 `--transport streamable-http`（`stateless_http=True`，监听 `127.0.0.1:8131`，路径 `/mcp`），通过现有 Cloudflare Tunnel 新增独立子域名 `english-mcp.vietlex.bond`，不覆盖或共用任何 VietLex 路由与凭据。
+- 采用 `mcp==1.29.0` 内置 OAuth 2.1 框架与独立 `EnglishLexOAuthProvider`（`oauth.py`）：支持 RFC 9728 / RFC 8414 发现、RFC 7591 动态客户端注册、PKCE S256、独立 scrypt 口令登录授权页（`/login`）、Refresh Token 轮换与 Token 吊销；口令散列与 Token 状态分别存于 Git 忽略的 `private/mcp/oauth_secret.json` 与 `private/mcp/oauth_state.json`（权限 `0600`）。
+- 开启 `TransportSecuritySettings` DNS 重绑定保护，仅允许 `127.0.0.1:*`、`localhost:*` 与 `english-mcp.vietlex.bond`。使用 `stateless_http=True` 以兼容云端 Gemini 跨节点无状态调用。回退方式：停止 `scripts/run-mcp-http.sh` 并在 Cloudflare 控制台移除 `english-mcp.vietlex.bond` 路由即可，不影响本地 `stdio` 模式与 iOS 学习库。
+
+## 2026-12-27 · M9 Google Drive 分课导出与 iOS 只读云端拉取
+
+- 使用 `tools/content/export_drive.py` 从 `private/nce/` 四册课包生成只含原文、句子 ID 与译文的 Markdown 文件至 Git 忽略的 `private/drive-export/`，供 Gemini Live 通过 Google Drive/Docs 语音陪练读取，原课包与音频不上传。
+- 在 `tools/englishlex_mcp/server.py` 增加只读 `GET /api/vocabulary`，采用独立于 OAuth 登录口令的 Sync Token（scrypt 散列存于 `private/mcp/sync_secret.json`）；iOS 端将 Sync Token 存于本机 Keychain（`EnglishLex.MCPSync`），拉取后复用原有课句校验与预览确认弹窗，不自动改写已有复习卡与 FSRS 状态。
